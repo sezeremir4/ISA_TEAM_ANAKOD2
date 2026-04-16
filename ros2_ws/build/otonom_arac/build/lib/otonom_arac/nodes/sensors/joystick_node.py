@@ -13,7 +13,7 @@ if ROS2_AVAILABLE:
         def __init__(self):
             super().__init__('joystick_node')
             
-            self.declare_parameter('port', '/dev/ttyUSB1')
+            self.declare_parameter('port', '/dev/ttyUSB0')
             self.declare_parameter('baudrate', 9600)
             
             port = self.get_parameter('port').value
@@ -23,6 +23,7 @@ if ROS2_AVAILABLE:
                 import serial
                 self.arduino = serial.Serial(port, baudrate, timeout=1)
                 time.sleep(2)
+                self.arduino.reset_input_buffer()  # startup garbage'ı temizle
                 self.get_logger().info(f'Kumanda Arduino bağlandı: {port} @ {baudrate}')
             except Exception as e:
                 self.get_logger().error(f'Kumanda Arduino bağlantı hatası: {e}')
@@ -38,44 +39,62 @@ if ROS2_AVAILABLE:
             self.get_logger().info('Joystick Node başlatıldı - 50Hz')
         
         def read_joystick(self):
-            """Kumanda Arduino'sundan veri oku ve ROS2'ye yayınla"""
+            """Kumanda Arduino'sundan veri oku ve ROS2'ye yayınla.
+
+            Arduino format: dumen,ileri,vites,otonom
+              dumen  = CH1 sag-sol  (0-255, orta=127)
+              ileri  = CH3 ileri-geri (0-255)
+              vites  = CH7 switch (0 veya 1)
+              otonom = CH10 switch (0=manuel, 1=otonom)
+            """
             try:
-                self.arduino.write(b"J\n")
-                
-                self.arduino.reset_input_buffer()
-                data = self.arduino.readline().decode(errors="ignore").strip()
-                
-                if data and data.startswith('m '):
-                    parts = data.split()
-                    
-                    if len(parts) == 5:
-                        try:
-                            ileri_geri = int(parts[1])
-                            sag_sol = int(parts[2])
-                            vites = int(parts[3])
-                            mode = int(parts[4])
-                            
-                            ileri_geri_msg = Int32()
-                            ileri_geri_msg.data = ileri_geri
-                            self.ileri_geri_pub.publish(ileri_geri_msg)
-                            
-                            sag_sol_msg = Int32()
-                            sag_sol_msg.data = sag_sol
-                            self.sag_sol_pub.publish(sag_sol_msg)
-                            
-                            vites_msg = Int32()
-                            vites_msg.data = vites
-                            self.vites_pub.publish(vites_msg)
-                            
-                            mode_msg = Bool()
-                            mode_msg.data = (mode == 1)
-                            self.mode_pub.publish(mode_msg)
-                            
-                        except ValueError as e:
-                            self.get_logger().warning(f'Veri parse hatası: {e}')
-                    else:
-                        self.get_logger().warning(f'Yanlış format: {data}')
-                        
+                if self.arduino.in_waiting == 0:
+                    return
+
+                # Buffer'da biriken eski satırları at, sadece en son tam satırı oku
+                last_valid = None
+                while self.arduino.in_waiting:
+                    line = self.arduino.readline().decode(errors="ignore").strip()
+                    if line:
+                        last_valid = line
+
+                if last_valid is None:
+                    return
+
+                data = last_valid
+                parts = data.split(',')
+
+                if len(parts) != 4:
+                    return  # sessizce atla, seri gürültü normal
+
+                dumen   = int(parts[0])  # CH1 - sag-sol
+                ileri   = int(parts[1])  # CH3 - ileri-geri
+                vites   = int(parts[2])  # CH7 - vites switch
+                otonom  = int(parts[3])  # CH10 - mod switch
+
+                # Aralık doğrulaması (bozuk veri koruması)
+                if not (0 <= dumen <= 255 and 0 <= ileri <= 255):
+                    return
+
+                sag_sol_msg = Int32()
+                sag_sol_msg.data = dumen
+                self.sag_sol_pub.publish(sag_sol_msg)
+
+                ileri_geri_msg = Int32()
+                ileri_geri_msg.data = ileri
+                self.ileri_geri_pub.publish(ileri_geri_msg)
+
+                vites_msg = Int32()
+                vites_msg.data = vites
+                self.vites_pub.publish(vites_msg)
+
+                # otonom=0 → manuel mod aktif (True), otonom=1 → otonom mod aktif (False)
+                mode_msg = Bool()
+                mode_msg.data = (otonom == 0)
+                self.mode_pub.publish(mode_msg)
+
+            except ValueError:
+                pass  # bozuk satır, sessizce atla
             except Exception as e:
                 self.get_logger().warning(f'Joystick okuma hatası: {e}')
 
@@ -90,95 +109,11 @@ if ROS2_AVAILABLE:
             node.get_logger().info('Klavyeden durduruldu')
         finally:
             node.destroy_node()
-            rclpy.shutdown()
-
-
-#Todo: ROS2 yoksa bu sınıfı kullanarak testi kullanacağız
-class MockJoystickNode:
-    def __init__(self, port='/dev/ttyUSB1', baudrate=9600):
-        print(f'Kumanda Arduino\'ya bağlanıyor: {port} @ {baudrate}')
-        
-        try:
-            import serial
-            self.arduino = serial.Serial(port, baudrate, timeout=1)
-            time.sleep(2)
-            print('Kumanda Arduino bağlandı!')
-        except Exception as e:
-            print(f'Bağlantı hatası: {e}')
-            print('  Simülasyon modunda devam...')
-            self.arduino = None
-        
-        print('\n Kumanda verisi okunuyor (Ctrl+C ile durdurun)\n')
-        print('='*70)
-    
-    def read_joystick(self):
-        try:
-            if self.arduino is None:
-                ileri_geri = 50
-                sag_sol = 0
-                vites = 2
-                mode = 1
-            else:
-                self.arduino.write(b"J\n")
-                self.arduino.reset_input_buffer()
-                data = self.arduino.readline().decode(errors="ignore").strip()
-                
-                if data and data.startswith('m '):
-                    parts = data.split()
-                    if len(parts) == 5:
-                        ileri_geri = int(parts[1])
-                        sag_sol = int(parts[2])
-                        vites = int(parts[3])
-                        mode = int(parts[4])
-                    else:
-                        return
-                else:
-                    return
-            
-            mode_str = "MANUEL" if mode == 1 else "OTONOM"
-            print(f'İleri-Geri: {ileri_geri:4d} | Sağ-Sol: {sag_sol:4d} | '
-                  f'Vites: {vites} | Mod: {mode_str}', end='')
-            print(f' | Topics: /joystick/ileri_geri={ileri_geri} '
-                  f'/joystick/sag_sol={sag_sol} /joystick/vites={vites} '
-                  f'/joystick/manual_mode={mode == 1}')
-                  
-        except Exception as e:
-            print(f' Okuma hatası: {e}')
-    
-    def run(self, frequency=50):
-        period = 1.0 / frequency
-        print(f'Çalışma frekansı: {frequency} Hz ({period*1000:.1f} ms)\n')
-        
-        iteration = 0
-        try:
-            while True:
-                iteration += 1
-                if iteration % 50 == 0:
-                    print(f'\n{"="*70}\n📊 {iteration} okuma tamamlandı\n{"="*70}\n')
-                
-                self.read_joystick()
-                time.sleep(period)
-                
-        except KeyboardInterrupt:
-            print(f'\n\n{"="*70}')
-            print('Test durduruldu')
-            print(f' Toplam {iteration} okuma yapıldı')
-            print('='*70)
-
-
-def test_main():
-    print('\n' + ' JOYSTICK NODE TEST - ROS2 Simülasyonu '.center(70, '=') + '\n')
-    
-    port = input('Kumanda Arduino portu [/dev/ttyUSB1]: ').strip() or '/dev/ttyUSB1'
-    
-    node = MockJoystickNode(port=port, baudrate=9600)
-    node.run(frequency=50)
+            try:
+                rclpy.shutdown()
+            except Exception:
+                pass
 
 
 if __name__ == '__main__':
-    try:
-        import rclpy
-        main()
-    except ImportError:
-        print('⚠️  ROS2 (rclpy) bulunamadı - Test modunda çalışıyor\n')
-        test_main()
+    main()

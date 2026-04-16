@@ -1,0 +1,32 @@
+[0.475s] Invoking command in '/home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/src/otonom_arac': PYTHONPATH=/home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/build/otonom_arac/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/otonom_arac build --build-base /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/build/otonom_arac/build install --record /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/build/otonom_arac/install.log --single-version-externally-managed install_data
+[0.657s] running egg_info
+[0.658s] writing ../../build/otonom_arac/otonom_arac.egg-info/PKG-INFO
+[0.658s] writing dependency_links to ../../build/otonom_arac/otonom_arac.egg-info/dependency_links.txt
+[0.658s] writing entry points to ../../build/otonom_arac/otonom_arac.egg-info/entry_points.txt
+[0.658s] writing requirements to ../../build/otonom_arac/otonom_arac.egg-info/requires.txt
+[0.658s] writing top-level names to ../../build/otonom_arac/otonom_arac.egg-info/top_level.txt
+[0.659s] reading manifest file '../../build/otonom_arac/otonom_arac.egg-info/SOURCES.txt'
+[0.660s] writing manifest file '../../build/otonom_arac/otonom_arac.egg-info/SOURCES.txt'
+[0.660s] running build
+[0.660s] running build_py
+[0.661s] copying otonom_arac/nodes/sensors/camera_node.py -> /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/build/otonom_arac/build/lib/otonom_arac/nodes/sensors
+[0.661s] running install
+[0.662s] running install_lib
+[0.662s] copying /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/build/otonom_arac/build/lib/otonom_arac/nodes/sensors/camera_node.py -> /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/python3.10/site-packages/otonom_arac/nodes/sensors
+[0.663s] byte-compiling /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/python3.10/site-packages/otonom_arac/nodes/sensors/camera_node.py to camera_node.cpython-310.pyc
+[0.665s] running install_data
+[0.665s] running install_egg_info
+[0.666s] removing '/home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/python3.10/site-packages/otonom_arac-0.0.0-py3.10.egg-info' (and everything under it)
+[0.667s] Copying ../../build/otonom_arac/otonom_arac.egg-info to /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/python3.10/site-packages/otonom_arac-0.0.0-py3.10.egg-info
+[0.667s] running install_scripts
+[0.683s] Installing camera_node script to /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/otonom_arac
+[0.683s] Installing control_node script to /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/otonom_arac
+[0.683s] Installing encoder_node script to /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/otonom_arac
+[0.683s] Installing gui_node script to /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/otonom_arac
+[0.683s] Installing joystick_node script to /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/otonom_arac
+[0.683s] Installing lane_detection_node script to /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/otonom_arac
+[0.683s] Installing lidar_node script to /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/otonom_arac
+[0.683s] Installing object_detection_node script to /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/otonom_arac
+[0.683s] Installing teensy_node script to /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/otonom_arac
+[0.683s] writing list of installed files to '/home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/build/otonom_arac/install.log'
+[0.701s] Invoked command in '/home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/src/otonom_arac' returned '0': PYTHONPATH=/home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/build/otonom_arac/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/install/otonom_arac/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py egg_info --egg-base ../../build/otonom_arac build --build-base /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/build/otonom_arac/build install --record /home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/build/otonom_arac/install.log --single-version-externally-managed install_data

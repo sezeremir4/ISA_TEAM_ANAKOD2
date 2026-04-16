@@ -1,0 +1,1 @@
+/home/isateam/ISA_TEAM_ANA_KOD/build/otonom_arac/launch/otonom_arac_launch.py

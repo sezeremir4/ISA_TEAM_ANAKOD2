@@ -48,7 +48,7 @@ if ROS2_AVAILABLE:
             super().__init__('encoder_node')
 
             #Todo: Ros2 için parametreler(faik)
-            self.declare_parameter('port','/dev/ttyUSB0')
+            self.declare_parameter('port','/dev/ttyUSB10')
             self.declare_parameter('baudrate',115200)
 
             port = self.get_parameter('port').value

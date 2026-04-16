@@ -14,6 +14,8 @@ otonom_arac/nodes/__init__.py
 otonom_arac/nodes/control/__init__.py
 otonom_arac/nodes/control/control_node.py
 otonom_arac/nodes/control/teensy_node.py
+otonom_arac/nodes/gui/__init__.py
+otonom_arac/nodes/gui/gui_node.py
 otonom_arac/nodes/perception/__init__.py
 otonom_arac/nodes/perception/lane_detection_node.py
 otonom_arac/nodes/perception/object_detection_node.py
@@ -23,7 +25,6 @@ otonom_arac/nodes/sensors/encoder_node.py
 otonom_arac/nodes/sensors/joystick_node.py
 otonom_arac/nodes/sensors/lidar_node.py
 otonom_arac/nodes/testing/__init__.py
-otonom_arac/nodes/testing/video_player_node.py
 resource/otonom_arac
 test/test_copyright.py
 test/test_flake8.py

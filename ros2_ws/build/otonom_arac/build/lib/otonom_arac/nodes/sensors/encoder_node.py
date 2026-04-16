@@ -16,7 +16,7 @@ except ImportError:
 # ============================================================================
 class Arduino:
     """Arduino ile seri port üzerinden iletişim kurar ve encoder verisini okur"""
-    def __init__(self, COM='/dev/ttyUSB0', baudrate=115200, timeout=1):
+    def __init__(self, COM='/dev/ttyUSB', baudrate=115200, timeout=1):
         self.ser = serial.Serial(COM, baudrate, timeout=timeout)
         self.ilk_mesafe = None
 
@@ -48,7 +48,7 @@ if ROS2_AVAILABLE:
             super().__init__('encoder_node')
 
             #Todo: Ros2 için parametreler(faik)
-            self.declare_parameter('port','/dev/ttyUSB0')
+            self.declare_parameter('port','/dev/ttyUSB10')
             self.declare_parameter('baudrate',115200)
 
             port = self.get_parameter('port').value
@@ -115,93 +115,12 @@ if ROS2_AVAILABLE:
             node.get_logger().info('Klavyeden durduruldu ')
         finally:
             node.destroy_node()
-            rclpy.shutdown()
+            try:
+                rclpy.shutdown()
+            except Exception:
+                pass
 
-
-
-#Todo: ROS2 OLMADAN TEST AŞAMASI ------------(FAİK)
-class MockEncoderNode:
-    def __init__(self, port='/dev/ttyUSB0', baudrate=115200):
-        print(f'Arduino ya bağlanıyor: {port} @ {baudrate}')
-
-        try:
-            self.arduino = Arduino(COM=port, baudrate=baudrate, timeout=1)
-            time.sleep(2)
-            print(f'Arduino Encoder bağlandı')
-
-        except Exception as e:
-            print(f'Arduino Encoder bağlantı hatası: {e}')
-            print('Arduino bağlantısı başarısız, simülasyona geçiliyor')
-            self.arduino = None
-
-        self.last_distance = 0
-        self.last_time = time.time()
-
-        print('Veri okuma başladı ')
-        print('='*60)
-
-    def read_encoder(self):
-        try:
-            if self.arduino is None:
-                distance = self.last_distance + 23
-            else:
-                distance = self.arduino.encoder_distance()
-
-            if distance is not None:
-                print(f'Mesafe:{distance:6d} mm ',end= "")
-
-                current_time = time.time()
-                time_diff = current_time - self.last_time
-
-                if time_diff > 0:
-                    speed = (distance - self.last_distance) / time_diff
-                    print(f'Hız: {speed:6.2f} mm/s',end="")
-                    print(f'Topics : /encode/distance={distance} /encoder/speed={speed:6.2f}',end="")
-
-                self.last_distance = distance
-                self.last_time = current_time
-            else:
-                print('Veri alınamadı ')
-
-        except Exception as e:
-            print(f'Encoder okuma hatası: {e}')
-
-    def run(self, frequency=50):
-        """50Hz ile sürekli veri oku"""
-        period = 1.0 / frequency
-        print(f" Çalışma frekansı: {frequency} Hz ({period*1000:.1f} ms)\n")
-        
-        iteration = 0
-        try:
-            while True:
-                iteration += 1
-                if iteration % 50 == 0:
-                    print(f"\n{'='*60}\n {iteration} okuma tamamlandı\n{'='*60}\n")
-                
-                self.read_encoder()
-                time.sleep(period)
-                
-        except KeyboardInterrupt:
-            print(f"{'='*60}")
-            print(" Test durduruldu")
-            print(f" Toplam {iteration} okuma yapıldı")
-            print("="*60)
-
-
-def test_main():
-    """Test modu için ana fonksiyon"""
-    print(" ENCODER NODE TEST - ROS2 Simülasyonu ".center(60, "=") + "\n")
-    
-    port = input("Arduino portu [/dev/ttyUSB0]: ").strip() or '/dev/ttyUSB0'
-    
-    node = MockEncoderNode(port=port, baudrate=115200)
-    node.run(frequency=50)
 
 
 if __name__ == '__main__':
-    try:
-        import rclpy
-        main()
-    except ImportError:
-        print("⚠️  ROS2 (rclpy) bulunamadı - Test modunda çalışıyor\n")
-        test_main()
+    main()

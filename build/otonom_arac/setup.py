@@ -1,0 +1,1 @@
+/home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/src/otonom_arac/setup.py

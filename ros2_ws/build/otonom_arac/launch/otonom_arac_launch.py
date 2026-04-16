@@ -1,1 +1,1 @@
-/Users/faikaktss/ISA_TEAM_2025-2026_ROS2/ros2_ws/src/otonom_arac/launch/otonom_arac_launch.py
+/home/isateam/ISA_TEAM_ANA_KOD/ros2_ws/src/otonom_arac/launch/otonom_arac_launch.py
