@@ -182,7 +182,7 @@ try:
             if err == sl.ERROR_CODE.SUCCESS:
                 self.zed.retrieve_image(self.image, sl.VIEW.LEFT)
                 image_numpy = self.image.get_data()
-                self.img = cv2.cvtColor(image_numpy, cv2.COLOR_RGBA2RGB)
+                self.img = cv2.cvtColor(image_numpy, cv2.COLOR_RGBA2BGR)
 
                 self.zed.retrieve_measure(self.point_cloud, sl.MEASURE.XYZ)
                 return self.img, self.point_cloud
@@ -240,8 +240,11 @@ class CameraNode(Node):
         # RealSense publisher
         self.realsense_publisher  = self.create_publisher(Image,            '/realsense/image_raw', 10)
 
-        self.timer_period = 1.0/30 #Todo: 30 FPS
+        self.timer_period = 1.0/30  # 30 FPS görüntü
         self.timer = self.create_timer(self.timer_period, self.timer_callback)
+        # Point cloud ayrı 10 Hz timer — ağır serialize işi görüntü timer'ını bloklamasın
+        self._last_point_cloud = None
+        self.pc_timer = self.create_timer(0.1, self.pc_timer_callback)
         
 
         self.info = Info()
@@ -275,26 +278,14 @@ class CameraNode(Node):
                 zed_frame, point_cloud = self.camera.img_and_point_cloud()
 
             if zed_frame is not None:
-                msg = _numpy_to_imgmsg(zed_frame, encoding='rgb8')
+                msg = _numpy_to_imgmsg(zed_frame, encoding='bgr8')
                 msg.header.stamp = self.get_clock().now().to_msg()
                 msg.header.frame_id = 'zed_camera_link'
                 self.zed_publisher.publish(msg)
 
-                # Point cloud yayınla: [height, width, x0,y0,z0, x1,y1,z1, ...]
-                # Object detection node bunu bounding box merkezi için kullanır
+                # Point cloud'u sakla; 10 Hz pc_timer_callback'te publish edilecek
                 if point_cloud is not None:
-                    try:
-                        pc_data = point_cloud.get_data()  # (H, W, 4) fl oat32 — X,Y,Z,W cm
-                        # 4x downsample: 1080x1920 → 270x480  (~25MB → ~1.5MB)
-                        STEP = 4
-                        ds = pc_data[::STEP, ::STEP, :3].astype(np.float32)
-                        h_ds, w_ds = ds.shape[:2]
-                        flat = ds.flatten().tolist()
-                        pc_msg = Float32MultiArray()
-                        pc_msg.data = [float(h_ds), float(w_ds), float(STEP)] + flat
-                        self.point_cloud_publisher.publish(pc_msg)
-                    except Exception as pc_err:
-                        self.get_logger().debug(f'Point cloud yayın hatası: {pc_err}')
+                    self._last_point_cloud = point_cloud
 
             # --- RealSense ---
             if self.realsense is not None:
@@ -307,7 +298,24 @@ class CameraNode(Node):
 
         except Exception as e:
             self.get_logger().error(f'Görüntü işleme hatası: {str(e)}')
-    
+
+    def pc_timer_callback(self):
+        """10 Hz — point cloud serialize + publish (ağır iş görüntü timer'ını bloklamasın)."""
+        pc = self._last_point_cloud
+        if pc is None:
+            return
+        try:
+            pc_data = pc.get_data()  # (H, W, 4) float32 — X,Y,Z,W cm
+            STEP = 4
+            ds = pc_data[::STEP, ::STEP, :3].astype(np.float32)
+            h_ds, w_ds = ds.shape[:2]
+            flat = ds.flatten().tolist()
+            pc_msg = Float32MultiArray()
+            pc_msg.data = [float(h_ds), float(w_ds), float(STEP)] + flat
+            self.point_cloud_publisher.publish(pc_msg)
+        except Exception as pc_err:
+            self.get_logger().debug(f'Point cloud yayın hatası: {pc_err}')
+
 
 def main(args=None):
     rclpy.init(args=args)

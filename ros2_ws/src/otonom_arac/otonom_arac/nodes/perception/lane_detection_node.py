@@ -279,8 +279,14 @@ def _ros_node_class():
                 self.det     = LaneDetection()
                 self.get_logger().info('Serit algilama (BEV) basladi')
                 self.get_logger().info(f'SRC: {self.det.tf.src.tolist()}')
+                # Her 2 frame'de bir işle (~15 FPS @ 30Hz input)
+                self._frame_counter = 0
+                self._throttle_n = 2
 
             def cb(self, msg):
+                self._frame_counter += 1
+                if self._frame_counter % self._throttle_n != 0:
+                    return
                 try:
                     fr  = _imgmsg_to_numpy(msg)
                     bgr = cv2.cvtColor(fr, cv2.COLOR_RGB2BGR)

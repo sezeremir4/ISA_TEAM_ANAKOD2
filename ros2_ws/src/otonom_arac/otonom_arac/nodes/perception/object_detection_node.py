@@ -53,6 +53,10 @@ class ObjectDetectionNode(Node):
         self._point_cloud = None
         self._pc_step = 1  # downsample adımı (camera_node'dan gelir)
 
+        # Her 3 frame'de bir YOLO çalıştır (~10 FPS @ 30Hz input)
+        self._frame_counter = 0
+        self._throttle_n = 3
+
         if YOLO_AVAILABLE:
             model_path = self.get_parameter('model_path').value
             try:
@@ -128,6 +132,9 @@ class ObjectDetectionNode(Node):
 
     def image_callback(self, msg):
         if self.model is None:
+            return
+        self._frame_counter += 1
+        if self._frame_counter % self._throttle_n != 0:
             return
         try:
             frame = _imgmsg_to_numpy(msg)

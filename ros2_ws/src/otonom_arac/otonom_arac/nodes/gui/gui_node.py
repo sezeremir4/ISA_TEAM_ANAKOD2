@@ -133,6 +133,7 @@ class GuiNode(Node):
         # Kamera görüntüleri
         self.zed_frame = None
         self.realsense_frame = None
+        self._frame_lock = threading.Lock()
 
         # Araç bilgileri
         self.manual_mode = True
@@ -178,10 +179,14 @@ class GuiNode(Node):
 
     # ─── Callback'ler ───────────────────────────────────
     def zed_callback(self, msg):
-        self.zed_frame = self.imgmsg_to_cv2(msg)
+        frame = self.imgmsg_to_cv2(msg)
+        with self._frame_lock:
+            self.zed_frame = frame
 
     def realsense_callback(self, msg):
-        self.realsense_frame = self.imgmsg_to_cv2(msg)
+        frame = self.imgmsg_to_cv2(msg)
+        with self._frame_lock:
+            self.realsense_frame = frame
 
     def mode_callback(self, msg):
         self.manual_mode = msg.data
@@ -220,7 +225,9 @@ class GuiNode(Node):
         self.algorithm = msg.data
 
     def bev_callback(self, msg):
-        self.bev_frame = self.imgmsg_to_cv2(msg)
+        frame = self.imgmsg_to_cv2(msg)
+        with self._frame_lock:
+            self.bev_frame = frame
 
     def detection_callback(self, msg):
         self.detection_text = msg.data
@@ -262,6 +269,7 @@ class GuiNode(Node):
         elif msg.encoding == 'mono8':
             frame = cv2.cvtColor(frame, cv2.COLOR_GRAY2BGR)
         return frame
+    
 
 
 class InfoWindow(QWidget):
@@ -434,14 +442,19 @@ class MainWindow(QWidget):
         self.lbl_vites.setText(f"Vites: {node.vites}")
         self.lbl_algoritma.setText(f"Algoritma: {node.algorithm}")
 
-        if node.zed_frame is not None:
-            self._show_frame(self.label_zed, node.zed_frame)
+        with node._frame_lock:
+            zed_frame = node.zed_frame
+            realsense_frame = node.realsense_frame
+            bev_frame = node.bev_frame
 
-        if node.realsense_frame is not None:
-            self._show_frame(self.label_realsense, node.realsense_frame)
+        if zed_frame is not None:
+            self._show_frame(self.label_zed, zed_frame)
 
-        if node.bev_frame is not None:
-            self._show_frame(self.label_birdeye, node.bev_frame)
+        if realsense_frame is not None:
+            self._show_frame(self.label_realsense, realsense_frame)
+
+        if bev_frame is not None:
+            self._show_frame(self.label_birdeye, bev_frame)
 
         self.label_traffic.setText(f"Traffic Signage\n{node.detection_text}")
 
@@ -454,11 +467,10 @@ class MainWindow(QWidget):
                 self.label_lidar.setText(f"Lidar\n{len(lidar_snapshot)} nokta")
 
     def _show_frame(self, label, frame):
-        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        h, w, ch = rgb.shape
-        qt_img = QImage(rgb.data, w, h, ch * w, QImage.Format_RGB888)
+        h, w, ch = frame.shape
+        qt_img = QImage(frame.data, w, h, ch * w, QImage.Format_BGR888)
         pixmap = QPixmap.fromImage(qt_img)
-        label.setPixmap(pixmap.scaled(label.width(), label.height(), Qt.KeepAspectRatio))
+        label.setPixmap(pixmap.scaled(label.width(), label.height(), Qt.KeepAspectRatio, Qt.FastTransformation))
 
 
 def main(args=None):
@@ -469,11 +481,12 @@ def main(args=None):
     window = MainWindow(ros_node)
     window.show()
 
+    # ROS callback'leri ayrı thread'de işle — QTimer hiç bloklanmaz
+    spin_thread = threading.Thread(target=rclpy.spin, args=(ros_node,), daemon=True)
+    spin_thread.start()
+
     timer = QTimer()
-    timer.timeout.connect(lambda: (
-        rclpy.spin_once(ros_node, timeout_sec=0),
-        window.update_ui()
-    ))
+    timer.timeout.connect(window.update_ui)
     timer.start(30)
 
     exit_code = app.exec_()
